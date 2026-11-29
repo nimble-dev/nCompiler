@@ -1118,10 +1118,26 @@ updateOperatorDef("!=", "eigenImpl", "replacements", list(
 assignOperatorDef(
   # This is for C++ Lambda expressions,
   # which may be generated as part of implementation
-  # of some Eigen component-wise operations.
+  # of some Eigen component-wise operations
+  # or from callWithDefaults.
   "LambdaFun_",
   list(
     cppOutput = list(handler = "LambdaFun_")
+  )
+)
+
+assignOperatorDef(
+  # callWithDefaults({line1; ...; call}) runs lines (e.g. ones that set
+  # temporaries for default argument values) and then the call,
+  # whose value is the value of callWithDefaults. It can be used
+  # within an expression. Each compiler stage handles the lines
+  # as lines of a `{`. During finalTransformations it becomes an
+  # immediately invoked C++ lambda.
+  "callWithDefaults",
+  list(
+    matchDef = function(body) {},
+    labelAbstractTypes = list(handler = "CallWithDefaults"),
+    finalTransformations = list(handler = "CallWithDefaults")
   )
 )
 
@@ -2052,3 +2068,23 @@ operatorRank <- c(
     "||" = 14
   )
 )
+
+# rDistNames: every name that can be written to draw random numbers. These are
+# all "r" functions with an operator definition for random generation,
+# including ones normally created internally (e.g. rgamma_rate) since they
+# work if written directly, plus the names converted to those (e.g. rgamma,
+# rexp via nKeyWords). Used, for example, to warn about random draws in nClass
+# field defaults (which are drawn once per class and then re-used for each object, in uncompiled execution).
+rDistNames <- local({
+  isRandomOpDef <- function(nm) {
+    opDef <- operatorDefEnv[[nm]]
+    labelHandler <- getOperatorField(opDef, "labelAbstractTypes", "handler")
+    simpleHandler <- getOperatorField(opDef, "simpleTransformations", "handler")
+    identical(labelHandler, "RandomGeneration") ||
+      (identical(labelHandler, "MVDist") && startsWith(nm, "r")) ||
+      (identical(simpleHandler, "RateScaleDist") && startsWith(nm, "r"))
+  }
+  opNames <- Filter(isRandomOpDef, ls(operatorDefEnv))
+  keywordNames <- names(nKeyWords)[unlist(nKeyWords) %in% opNames]
+  sort(unique(c(opNames, keywordNames)))
+})
