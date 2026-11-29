@@ -1075,7 +1075,7 @@ test_that("element-wise arithmetic", {
     },
     returnType = "nSparseMatrix"
   )
-  expect_error(nf(spmatG / spmatGpd), "not yet implemented")
+  expect_equal(nf(spmatG, spmatGpd) |> as.matrix(), asDense(spmatG) / asDense(spmatGpd))
   expect_error(cnf <- nCompile(nf), "not supported")
 
 
@@ -1087,7 +1087,7 @@ test_that("element-wise arithmetic", {
     },
     returnType = "numericMatrix"
   )
-  expect_error(nf(spmatG / spmatGpd), "not yet implemented")
+  expect_equal(nf(spmatG, spmatGpd) |> as.matrix(), asDense(spmatGpd) / asDense(spmatG))
   expect_error(cnf <- nCompile(nf), "not supported")
 })
 
