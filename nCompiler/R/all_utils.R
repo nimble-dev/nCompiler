@@ -222,6 +222,7 @@ deparse <- function(...) {
 ## This version of deparse avoids splitting into multiple lines, which generally would lead to
 ## problems. We keep the original nimble:::deparse above as deparse is widely used and there
 ## are cases where not modifying the nlines behavior may be best.
+#' @export
 safeDeparse <- function(..., warn = FALSE) {
   out <- deparse(...)
   if (isTRUE(get_nOption("useSafeDeparse"))) {

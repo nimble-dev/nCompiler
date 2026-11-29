@@ -124,6 +124,7 @@ getOperatorField <- function(opDef, field = NULL, subfield = NULL) {
   opDef[[field]][[subfield]]
 }
 
+#' @export
 getOperatorDef <- function(op, field = NULL, subfield = NULL) {
   opDef <- get0(op, envir = operatorDefUserEnv)
   #  opDef <- operatorDefEnv[[op]]

@@ -1,3 +1,4 @@
+#' @export
 nKeyWords <- list(
   as = "nAs",
   # copy = 'nCopy',
@@ -45,6 +46,7 @@ nKeyWords <- list(
   message = "nMessage"
 )
 
+#' @export
 nf_changeKeywords <- function(code, keywords = character()) {
   # User-provided keywords take precedence over defaults.
   keywords <- c(keywords, nKeyWords)
