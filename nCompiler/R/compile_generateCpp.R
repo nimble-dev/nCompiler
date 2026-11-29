@@ -851,7 +851,7 @@ inGenCppEnv(
 )
 
 inGenCppEnv(
-  # Output operators (nCat, nimCat, nPrint, nimPrint, nStop, nWarning, nMessage).
+  # Output operators (nCat, nPrint, nStop, nWarning, nMessage).
   # The arguments are streamed into a local std::ostringstream, which is passed to a C++
   # function (see utils.h). A local stream, instead of a global one as in nimble,
   # needs no clean-up and is thread-safe.

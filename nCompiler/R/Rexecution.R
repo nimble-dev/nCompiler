@@ -115,9 +115,7 @@ logfact <- lfactorial
 #' @export
 nC <- c
 #' @export
-nCat <- cat
-#' @export
-nimCat <- function(...) { # As in nimble: arguments are not separated; arrays are printed with print().
+nCat <- function(...) { # As in nimble: arguments are not separated; arrays are printed with print().
   items <- list(...)
   for (i in seq_along(items)) {
     if (is.array(items[[i]])) print(items[[i]]) else cat(items[[i]])
@@ -125,11 +123,9 @@ nimCat <- function(...) { # As in nimble: arguments are not separated; arrays ar
 }
 #' @export
 nPrint <- function(...) { # As nimble's nimPrint: nimCat followed by a newline.
-  nimCat(...)
+  nCat(...)
   cat("\n")
 }
-#' @export
-nimPrint <- nPrint
 #' @export
 nStop <- stop
 #' @export
