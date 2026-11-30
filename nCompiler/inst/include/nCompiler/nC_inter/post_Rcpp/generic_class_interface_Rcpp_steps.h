@@ -436,18 +436,18 @@ class genericInterfaceC : virtual public genericInterfaceBaseC {
 // valid for as long as obj does (the accessor itself is a temporary, not
 // the owner of that storage).
 template<typename Scalar = double, typename IndsT>
-Scalar* make_scalarFieldPtr(const std::shared_ptr<genericInterfaceBaseC> &obj,
+Scalar* make_scalarPtr_from_var_inds(const std::shared_ptr<genericInterfaceBaseC> &obj,
                             const std::string &var,
                             const IndsT &inds,
                             bool subtract_ones = false) {
   auto acc = obj->access(var);
   if (!acc)
-    Rcpp::stop("make_scalarFieldPtr: field \"" + var + "\" not found.");
+    Rcpp::stop("make_scalarPtr_from_var_inds: field \"" + var + "\" not found.");
   auto view = acc->flatten<Scalar>();
   const RuntimeSubviewInfo &info = view.info();
   const std::vector<long> &sizes = info.sizes;
   if (static_cast<size_t>(inds.size()) != sizes.size())
-    Rcpp::stop("make_scalarFieldPtr: inds has " + std::to_string(inds.size()) +
+    Rcpp::stop("make_scalarPtr_from_var_inds: inds has " + std::to_string(inds.size()) +
                " entries but field \"" + var + "\" has " + std::to_string(sizes.size()) +
                " dimensions.");
   const long origin = subtract_ones ? 1 : 0;
@@ -455,7 +455,7 @@ Scalar* make_scalarFieldPtr(const std::shared_ptr<genericInterfaceBaseC> &obj,
   for (size_t k = 0; k < sizes.size(); ++k) {
     const long idx = static_cast<long>(inds[k]) - origin;
     if (idx < 0 || idx >= sizes[k])
-      Rcpp::stop("make_scalarFieldPtr: index " + std::to_string(inds[k]) +
+      Rcpp::stop("make_scalarPtr_from_var_inds: index " + std::to_string(inds[k]) +
                  " out of range for dimension " + std::to_string(k) +
                  " of field \"" + var + "\" (size " + std::to_string(sizes[k]) + ").");
     offset += idx * info.strides[k];
@@ -463,10 +463,10 @@ Scalar* make_scalarFieldPtr(const std::shared_ptr<genericInterfaceBaseC> &obj,
   return view.data() + offset;
 }
 
-// Shared by make_fieldSTM and rebind_fieldSTM: resolves obj's named field and
+// Shared by make_STM_from_var_inds and rebind_STM_from_var_inds: resolves obj's named field and
 // inds selection into the (data pointer, native dims, per-dimension b__
-// blocks) a StridedTensorMap needs, either to construct one (make_fieldSTM)
-// or to rebind an existing one in place (rebind_fieldSTM). intDims is a real
+// blocks) a StridedTensorMap needs, either to construct one (make_STM_from_var_inds)
+// or to rebind an existing one in place (rebind_STM_from_var_inds). intDims is a real
 // copy (not a reference into the accessor), since acc -- and its own
 // intDims() storage -- goes out of scope when this function returns; data
 // remains valid regardless, because it points into the field's own storage
@@ -487,26 +487,31 @@ Scalar* make_scalarFieldPtr(const std::shared_ptr<genericInterfaceBaseC> &obj,
 // non-missing values, after the missing/negative check).
 //
 // The number of kept (non-dropped) dimensions must equal output_nDim: this
-// is checked explicitly before construction. (createSubTensorInfoGeneral
-// itself would match a different number of kept dimensions to output_nDim
-// by the flex rule of flexDims.h, padding or dropping 1s.)
+// is checked explicitly before construction, unless flex is set. With flex,
+// a different number of kept dimensions is matched to output_nDim by the
+// flex rule of flexDims.h (padding or dropping extents of 1), as
+// createSubTensorInfoGeneral does, and it throws if the selection can't be
+// matched (e.g. a 3 x 4 block for output_nDim = 1). This supports a type
+// declared at the point of use (e.g. nimble2's model[[v, as = T]]) rather than
+// one determined from the selection.
 template<typename Scalar>
-struct fieldSTM_spec {
+struct STMspec {
   Scalar *data;
   std::vector<int> intDims;
   std::vector<b__> ss;
 };
 
 template<int output_nDim, typename Scalar, typename IndsT>
-fieldSTM_spec<Scalar>
-resolve_fieldSTM_spec(const std::shared_ptr<genericInterfaceBaseC> &obj,
+STMspec<Scalar>
+resolve_STMspec_from_var_inds(const std::shared_ptr<genericInterfaceBaseC> &obj,
                        const std::string &var,
                        const IndsT &inds,
-                       bool subtract_ones) {
+                       bool subtract_ones,
+                       bool flex = false) {
   auto acc = obj->access(var);
   if (!acc)
-    Rcpp::stop("make_fieldSTM: field \"" + var + "\" not found.");
-  fieldSTM_spec<Scalar> spec;
+    Rcpp::stop("make_STM_from_var_inds: field \"" + var + "\" not found.");
+  STMspec<Scalar> spec;
   spec.data = acc->template S<Scalar>().data();
   spec.intDims = acc->intDims(); // copy: acc (and its intDims() storage) won't outlive this function
   const size_t nDim = spec.intDims.size();
@@ -514,9 +519,9 @@ resolve_fieldSTM_spec(const std::shared_ptr<genericInterfaceBaseC> &obj,
 
   // inds is (rows x 2); there's no generic "row count" across arbitrary
   // matrix-like containers, so derive it from .size() (already used the same
-  // way for make_scalarFieldPtr's 1-D inds), checked for an even total first.
+  // way for make_scalarPtr_from_var_inds's 1-D inds), checked for an even total first.
   if (inds.size() % 2 != 0)
-    Rcpp::stop("make_fieldSTM: inds must have 2 columns (start, stop) per row; got " +
+    Rcpp::stop("make_STM_from_var_inds: inds must have 2 columns (start, stop) per row; got " +
                std::to_string(inds.size()) + " total entries for field \"" + var + "\".");
   const size_t indsRows = static_cast<size_t>(inds.size()) / 2;
 
@@ -527,8 +532,8 @@ resolve_fieldSTM_spec(const std::shared_ptr<genericInterfaceBaseC> &obj,
     // actually have a row for is an out-of-bounds read, not a graceful
     // fallback, so this check has to happen before the loop below, not
     // inside it.
-    if (nDim != static_cast<size_t>(output_nDim))
-      Rcpp::stop("make_fieldSTM: field \"" + var + "\" has " + std::to_string(nDim) +
+    if (!flex && nDim != static_cast<size_t>(output_nDim))
+      Rcpp::stop("make_STM_from_var_inds: field \"" + var + "\" has " + std::to_string(nDim) +
                  " dimension(s) but output_nDim is " + std::to_string(output_nDim) +
                  ", and inds was empty (no subview selection given).");
     spec.ss.assign(nDim, b__()); // whole field: every dimension kept, native extent
@@ -536,7 +541,7 @@ resolve_fieldSTM_spec(const std::shared_ptr<genericInterfaceBaseC> &obj,
   }
 
   if (indsRows != nDim)
-    Rcpp::stop("make_fieldSTM: inds has " + std::to_string(indsRows) +
+    Rcpp::stop("make_STM_from_var_inds: inds has " + std::to_string(indsRows) +
                " row(s) but field \"" + var + "\" has " + std::to_string(nDim) +
                " dimension(s).");
 
@@ -551,12 +556,12 @@ resolve_fieldSTM_spec(const std::shared_ptr<genericInterfaceBaseC> &obj,
       spec.ss.emplace_back(); // whole dimension
       ++nKept;
     } else if (startMissing) {
-      Rcpp::stop("make_fieldSTM: start is missing but stop is given, in dimension " +
+      Rcpp::stop("make_STM_from_var_inds: start is missing but stop is given, in dimension " +
                  std::to_string(k) + " of field \"" + var + "\".");
     } else if (stopMissing) {
       const long idx = rawStart - origin;
       if (idx < 0 || idx >= spec.intDims[k])
-        Rcpp::stop("make_fieldSTM: single index " + std::to_string(rawStart) +
+        Rcpp::stop("make_STM_from_var_inds: single index " + std::to_string(rawStart) +
                    " out of range in dimension " + std::to_string(k) +
                    " of field \"" + var + "\" (size " + std::to_string(spec.intDims[k]) + ").");
       spec.ss.emplace_back(idx); // single index: drops this dimension
@@ -564,7 +569,7 @@ resolve_fieldSTM_spec(const std::shared_ptr<genericInterfaceBaseC> &obj,
       const long start = rawStart - origin;
       const long stop  = rawStop - origin;
       if (start < 0 || stop >= spec.intDims[k] || start > stop)
-        Rcpp::stop("make_fieldSTM: range [" + std::to_string(rawStart) + ", " +
+        Rcpp::stop("make_STM_from_var_inds: range [" + std::to_string(rawStart) + ", " +
                    std::to_string(rawStop) + "] out of range in dimension " +
                    std::to_string(k) + " of field \"" + var + "\" (size " +
                    std::to_string(spec.intDims[k]) + ").");
@@ -572,8 +577,8 @@ resolve_fieldSTM_spec(const std::shared_ptr<genericInterfaceBaseC> &obj,
       ++nKept;
     }
   }
-  if (nKept != output_nDim)
-    Rcpp::stop("make_fieldSTM: selection keeps " + std::to_string(nKept) +
+  if (!flex && nKept != output_nDim)
+    Rcpp::stop("make_STM_from_var_inds: selection keeps " + std::to_string(nKept) +
                " dimension(s) but output_nDim is " + std::to_string(output_nDim) +
                " for field \"" + var + "\".");
   return spec;
@@ -581,31 +586,34 @@ resolve_fieldSTM_spec(const std::shared_ptr<genericInterfaceBaseC> &obj,
 
 // StridedTensorMap view over a (possibly strided, possibly rank-reducing)
 // subview of a named field of obj, with the output rank output_nDim fixed
-// at compile time. Sibling to make_scalarFieldPtr for the multi-element case.
-// See resolve_fieldSTM_spec above for the meaning of inds and subtract_ones
-// (including the 0-row inds case, which maps the whole field).
+// at compile time. Sibling to make_scalarPtr_from_var_inds for the multi-element case.
+// See resolve_STMspec_from_var_inds above for the meaning of inds and subtract_ones
+// (including the 0-row inds case, which maps the whole field), subtract_ones
+// and flex.
 template<int output_nDim, typename Scalar = double, typename IndsT>
 Eigen::StridedTensorMap<Eigen::Tensor<Scalar, output_nDim>>
-make_fieldSTM(const std::shared_ptr<genericInterfaceBaseC> &obj,
+make_STM_from_var_inds(const std::shared_ptr<genericInterfaceBaseC> &obj,
               const std::string &var,
               const IndsT &inds,
-              bool subtract_ones = false) {
-  auto spec = resolve_fieldSTM_spec<output_nDim, Scalar>(obj, var, inds, subtract_ones);
+              bool subtract_ones = false,
+              bool flex = false) {
+  auto spec = resolve_STMspec_from_var_inds<output_nDim, Scalar>(obj, var, inds, subtract_ones, flex);
   return Eigen::StridedTensorMap<Eigen::Tensor<Scalar, output_nDim>>(spec.data, spec.intDims, spec.ss);
 }
 
 // Rebinds an existing (persistent) StridedTensorMap member in place, e.g. one
 // built once via a default-constructed, empty StridedTensorMap and bound here
-// before millions of repeated accesses. See resolve_fieldSTM_spec above for
-// the meaning of inds and subtract_ones (including the 0-row inds case,
-// which rebinds to the whole field).
+// before millions of repeated accesses. See resolve_STMspec_from_var_inds above for
+// the meaning of inds, subtract_ones (including the 0-row inds case,
+// which rebinds to the whole field) and flex.
 template<int output_nDim, typename Scalar = double, typename IndsT>
-void rebind_fieldSTM(Eigen::StridedTensorMap<Eigen::Tensor<Scalar, output_nDim>> &target,
+void rebind_STM_from_var_inds(Eigen::StridedTensorMap<Eigen::Tensor<Scalar, output_nDim>> &target,
                      const std::shared_ptr<genericInterfaceBaseC> &obj,
                      const std::string &var,
                      const IndsT &inds,
-                     bool subtract_ones = false) {
-  auto spec = resolve_fieldSTM_spec<output_nDim, Scalar>(obj, var, inds, subtract_ones);
+                     bool subtract_ones = false,
+                     bool flex = false) {
+  auto spec = resolve_STMspec_from_var_inds<output_nDim, Scalar>(obj, var, inds, subtract_ones, flex);
   target.rebind(spec.data, spec.intDims, spec.ss);
 }
 
