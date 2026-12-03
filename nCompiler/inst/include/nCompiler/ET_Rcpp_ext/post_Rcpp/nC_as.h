@@ -479,11 +479,21 @@ namespace as_nC_detail {
     }
   }
 
-  // Reference to the single element of a true scalar, or of a tensor whose extents are all 1.
+  // Reference to the single element of a true scalar, or of a tensor or StridedTensorMap
+  // whose extents are all 1.
   template<typename T>
   flex_scalar_t<T> &scalar(T &x) {
     if constexpr (std::is_same_v<type_category_t<T>, trueScalar>) {
       return x;
+    } else if constexpr (Eigen::is_StridedTensorMap_v<T>) {
+      // A view's dimensions() are the sizes of its memory layout, so its extents
+      // are checked with viewExtent(), and its single element is at its offset,
+      // not necessarily at data().
+      for(int i = 0; i < T::NumIndices; ++i) {
+        if(x.viewExtent(i) != 1)
+          Rcpp::stop("Invalid use of as() to a scalar for an object with dimensions not all equal to 1.");
+      }
+      return x.firstCoeffRef();
     } else {
       const auto &dims = x.dimensions();
       for(size_t i = 0; i < dims.size(); ++i) {
@@ -511,8 +521,7 @@ auto as_nC(T& x) {
                   "C++ COMPILATION ERROR: as_nC requires an Eigen::Tensor, a StridedTensorMap, or a scalar as its argument.");
     typedef flex_scalar_t<T> Scalar;
     if constexpr (std::is_same_v<type_category_t<TargetType>, trueScalar>) {
-      static_assert(!Eigen::is_StridedTensorMap_v<T>,
-                    "C++ COMPILATION ERROR: as_nC to a scalar type from a StridedTensorMap is not supported.");
+      // A tensor or StridedTensorMap source must have all extents equal to 1 (checked at run time).
       typedef TargetType TargetScalar;
       if constexpr (std::is_same_v<TargetScalar, Scalar>) {
         return EmptyScalarProxy<TargetScalar>(as_nC_detail::scalar(x));

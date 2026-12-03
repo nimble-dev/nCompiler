@@ -279,6 +279,32 @@ namespace Eigen {
     EIGEN_DEVICE_FUNC
     EIGEN_STRONG_INLINE const PointerType data() const { return m_data; }
 
+    // Extent of the view in output dimension n. Note that dimension(n) and dimensions() give
+    // the sizes of the underlying memory layout, not the view's extents. This uses the same
+    // calculation as the evaluator's dimensions. Added for StridedTensorMap.
+    EIGEN_DEVICE_FUNC
+    EIGEN_STRONG_INLINE Index viewExtent(Index n) const {
+      const Index interval = m_stopIndices[n] - m_startIndices[n];
+      if (interval == 0 || ((interval < 0) != (m_strides[n] < 0))) return 0;
+      return interval / m_strides[n] + (interval % m_strides[n] != 0 ? 1 : 0);
+    }
+
+    // Reference to the view's first element (all indices 0), using the view's offsets,
+    // as the evaluator does. (The operator() overloads taking an array of indices do not
+    // yet use the offsets and strides.) Column-major only. Added for StridedTensorMap.
+    EIGEN_DEVICE_FUNC
+    EIGEN_STRONG_INLINE Scalar& firstCoeffRef() const {
+      eigen_assert(m_data != nullptr && "StridedTensorMap: element access on an unbound (empty) map -- call rebind() first.");
+      static_assert(!(PlainObjectType::Options & RowMajor), "StridedTensorMap::firstCoeffRef supports only column-major layout.");
+      Index offset = 0;
+      Index previousDimProduct = 1;
+      for (Index i = 0; i < NumIndices; ++i) {
+        offset += m_startIndices[i] * previousDimProduct;
+        previousDimProduct *= m_dimensions[i];
+      }
+      return m_data[offset];
+    }
+
     EIGEN_DEVICE_FUNC
     EIGEN_STRONG_INLINE const Scalar& operator()(const array<Index, NumIndices>& indices) const
     {
