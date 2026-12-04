@@ -326,12 +326,15 @@ namespace Eigen {
     EIGEN_DEVICE_FUNC EIGEN_STRONG_INLINE
       const Dimensions& dimensions() const { return this->m_dimensions; }
 
-    EIGEN_DEVICE_FUNC EIGEN_STRONG_INLINE Scalar& coeffRef(Index index) {
-      return this->m_impl.coeffRef(this->processIndex(index));
+    // coeffRef and writePacket are const as required by Eigen >= 5, which calls them from
+    // const evaluators (e.g. in TensorAssign). Before Eigen 5, the inner evaluator's coeffRef
+    // is not const, hence the const_cast.
+    EIGEN_DEVICE_FUNC EIGEN_STRONG_INLINE Scalar& coeffRef(Index index) const {
+      return const_cast<TensorEvaluator<ArgType, Device>&>(this->m_impl).coeffRef(this->processIndex(index));
     }
 
     template <int StoreMode> EIGEN_DEVICE_FUNC EIGEN_STRONG_INLINE
-      void writePacket(Index index, const PacketReturnType& x) {
+      void writePacket(Index index, const PacketReturnType& x) const {
       EIGEN_STATIC_ASSERT((PacketSize > 1), YOU_MADE_A_PROGRAMMING_MISTAKE)
         eigen_assert(index+PacketSize-1 < dimensions().TotalSize());
 

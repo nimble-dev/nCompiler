@@ -813,7 +813,9 @@ struct TensorEvaluator< StridedTensorMap<PlainObjectType, Options_, MakePointer_
   typedef typename XprType::CoeffReturnType CoeffReturnType;
   typedef typename PacketType<CoeffReturnType, Device>::type PacketReturnType;
   
-  EIGEN_DEVICE_FUNC EIGEN_STRONG_INLINE CoeffReturnType& coeffRef(Index index)
+  // const as required by Eigen >= 5, which calls coeffRef from const evaluators (e.g. in TensorAssign).
+  // m_STM.data() gives a non-const pointer, so this also works with earlier Eigen versions.
+  EIGEN_DEVICE_FUNC EIGEN_STRONG_INLINE CoeffReturnType& coeffRef(Index index) const
   {
     return this->m_STM.data()[Base::srcCoeff(index)];
   }
