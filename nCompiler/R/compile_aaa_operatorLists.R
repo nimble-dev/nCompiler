@@ -1127,6 +1127,16 @@ assignOperatorDef(
 )
 
 assignOperatorDef(
+  # seq_along(x) is supported only as a for-loop range,
+  # where it becomes 1L:length(x) during simpleTransformations.
+  "seq_along",
+  list(
+    matchDef = function(along.with) {},
+    simpleTransformations = list(handler = "SeqAlong")
+  )
+)
+
+assignOperatorDef(
   # callWithDefaults({line1; ...; call}) runs lines (e.g. ones that set
   # temporaries for default argument values) and then the call,
   # whose value is the value of callWithDefaults. It can be used

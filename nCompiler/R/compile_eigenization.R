@@ -69,15 +69,46 @@ compile_eigenize <- function(code,
       return(invisible(NULL))
     }
     if (code$name == "for") {
+      ## Eigenize the operands of the range (begin:end), not the `:` itself,
+      ## because the For cppOutput handler uses the operands directly.
+      ## Any setup code is returned so the enclosing `{` puts it before the loop,
+      ## matching R's single evaluation of the range.
+      range <- code$args[[2]]
+      if (range$isCall && range$name == ":") {
+        for (i in seq_along(range$args)) {
+          if (inherits(range$args[[i]], "exprClass")) {
+            setupExprs <- c(
+              setupExprs,
+              compile_eigenize(range$args[[i]], symTab, auxEnv, workEnv)
+            )
+          }
+        }
+      }
       compile_eigenize(code$args[[3]], symTab, auxEnv)
-      return(invisible(NULL))
+      return(if (length(setupExprs) == 0) NULL else setupExprs)
     }
     if (code$name %in% ifOrWhile) {
+      ## The condition. For `if`, any setup code is returned so the enclosing `{` puts it before the statement.
+      ## A `while` condition is re-evaluated each iteration, so instead its setup code and the condition
+      ## become callWithDefaults({setup; condition}), an immediately invoked C++ lambda
+      ## made during finalTransformations.
+      setupExprs <- compile_eigenize(code$args[[1]], symTab, auxEnv, workEnv)
+      if (length(setupExprs) && code$name == "while") {
+        cond <- code$args[[1]]
+        cwd <- exprClass$new(
+          name = "callWithDefaults", isCall = TRUE, isName = FALSE,
+          isAssign = FALSE, args = list()
+        )
+        setArg(cwd, 1, newBracketExpr(args = c(setupExprs, list(cond))))
+        cwd$type <- cond$type
+        setArg(code, 1, cwd)
+        setupExprs <- list()
+      }
       compile_eigenize(code$args[[2]], symTab, auxEnv)
       if (length(code$args) == 3) {
         compile_eigenize(code$args[[3]], symTab, auxEnv)
       }
-      return(invisible(NULL))
+      return(if (length(setupExprs) == 0) NULL else setupExprs)
     }
 
     opInfo <- check_cachedOpInfo(code, where = auxEnv$where, update = TRUE)
