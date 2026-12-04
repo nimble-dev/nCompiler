@@ -1870,21 +1870,7 @@ assignOperatorDef(
 )
 
 assignOperatorDef(
-  "nimCat", # like nimble's nimCat: arguments not separated
-  list(
-    labelAbstractTypes = list(
-      handler = "output"
-    ),
-    cppOutput = list(
-      handler = "Output",
-      cppFun = "nCout_",
-      useDigits = TRUE
-    )
-  )
-)
-
-assignOperatorDef(
-  c("nPrint", "nimPrint"), # like nimble's nimPrint: arguments not separated, followed by a newline
+  c("nPrint"), # like nimble's nimPrint: arguments not separated, followed by a newline
   list(
     labelAbstractTypes = list(
       handler = "output"
