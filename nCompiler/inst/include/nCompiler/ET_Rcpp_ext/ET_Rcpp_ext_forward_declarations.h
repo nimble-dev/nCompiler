@@ -4,6 +4,7 @@
 #include <type_traits>
 #include <memory>
 #include <unsupported/Eigen/CXX11/Tensor>
+#include <Eigen/SparseCore>
 
 // There are three modes of conversion between R and C++ types via Rcpp.
 // 1. Rcpp::as< T >(x) converts SEXP x to type T. This is done via an Exporter class in Rcpp::Traits
@@ -45,6 +46,11 @@ namespace Rcpp {
 
   template <int nDim>
   SEXP wrap( const Eigen::Tensor<std::string, nDim> &x );
+
+  // Sparse matrices: ensure compressed storage, then use RcppEigen's wrap.
+  // See definition in post_Rcpp/ET_Rcpp_as_wrap.h.
+  template <typename Scalar, int Options, typename StorageIndex>
+  SEXP wrap( const Eigen::SparseMatrix<Scalar, Options, StorageIndex> &x );
 } // end namespace Rcpp
 
 template< typename Scalar, int nInd >

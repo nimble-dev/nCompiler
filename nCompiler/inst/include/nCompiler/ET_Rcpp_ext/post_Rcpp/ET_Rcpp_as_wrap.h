@@ -156,6 +156,30 @@ namespace Rcpp {
     }
     return ans;
   };
+
+  // Eigen's sparse matrices may be stored in "compressed" or "uncompressed" mode.
+  // Eigen may change this mode internally, e.g. when inserting values.
+  // The behavior of this mode-shifting seems to have changed between Eigen 3.4 and Eigen 5,
+  // so we have encountered it while fixing issues from Eigen 5, necessitated when
+  // RcppEigen updated to Eigen 5 in Dec. 2026.
+  // Both compressed and uncompressed are "sparse". Uncompressed allows padding
+  // in the entries for each column in the sparse representation, for faster insertion.
+  // But only compressed matches the Matrix packages format exactly, which is what
+  // RcppEigen::eigen_wrap expects. So we need to compress before calling that function.
+  //
+  // We could file an issue for RcppEigen on this, but for now we just want to make it work
+  // in our package.
+  // 
+  // The argument to wrap must be const, so if we get an uncompressed sparse matrix,
+  // we need to make a copy and compress that before handing it to RcppEigen's wrapping step.
+  template <typename Scalar, int Options, typename StorageIndex>
+  SEXP wrap( const Eigen::SparseMatrix<Scalar, Options, StorageIndex> &x ) {
+    if(x.isCompressed())
+      return ::Rcpp::RcppEigen::eigen_wrap(x);
+    Eigen::SparseMatrix<Scalar, Options, StorageIndex> xc(x);
+    xc.makeCompressed();
+    return ::Rcpp::RcppEigen::eigen_wrap(xc);
+  }
 } // end namespace Rcpp
 
 #endif // TENSOR_RCPP_AS_WRAP_H_
