@@ -129,19 +129,21 @@ namespace nCompiler {
         OP_()(a,
               b.reshape(
                 Eigen::TensorRef<
-                  Eigen::Tensor<typename A_::Scalar, A_::NumDimensions>
+                  const Eigen::Tensor<typename A_::Scalar, A_::NumDimensions>
                 >(a).dimensions()
               )
         )
     ) {
       // dimensions of a
+      // The TensorRefs are const (read-only) because a and b may be expressions,
+      // and Eigen >= 5 allows a mutable TensorRef only of an lvalue.
       Eigen::TensorRef<
-        Eigen::Tensor<typename A_::Scalar, A_::NumDimensions>
+        const Eigen::Tensor<typename A_::Scalar, A_::NumDimensions>
       > aEval(a);
       auto aDim = aEval.dimensions();
       // dimensions of b
       Eigen::TensorRef<
-        Eigen::Tensor<typename B_::Scalar, B_::NumDimensions>
+        const Eigen::Tensor<typename B_::Scalar, B_::NumDimensions>
       > bEval(b);
       // throw runtime error if number of elements differ
       if(aEval.size() != bEval.size()) {
@@ -1076,8 +1078,13 @@ Eigen::SparseMatrix<Scalar> nDiagonal(Xpr x, Index nrow, Index ncol) {
         typedef typename Eigen::TensorRef<TensorType>::Index Index;
         typedef typename Eigen::TensorRef<TensorType>::Dimensions Dimensions;
 
-        // access elements of x without fully evaluating x if a tensor object
-        Eigen::TensorRef<TensorType> xref;
+        // access elements of x without fully evaluating x if a tensor object.
+        // The TensorRef is mutable (allowing diagonal assignment) only if x is an lvalue,
+        // because Eigen >= 5 allows a mutable TensorRef only of an lvalue.
+        typedef typename std::conditional<
+            Eigen::internal::is_lvalue<typename std::remove_const<xType>::type>::value,
+            TensorType, const TensorType>::type RefTensorType;
+        Eigen::TensorRef<RefTensorType> xref;
         // coordinate object to access elements of x
         Dimensions xcoord;
         // number of elements in main diagonal
@@ -1639,6 +1646,8 @@ template<typename _MatrixType> class nColPivHouseholderQR
      * 
      * source: https://gitlab.com/libeigen/eigen/-/blob/master/Eigen/src/QR/HouseholderQR.h
      */
+#if !EIGEN_VERSION_AT_LEAST(3,5,0)
+    // Eigen >= 5 (version macros 3.5.x) provides signDeterminant(), so these are needed only for earlier versions.
     Scalar householder_determinant() {
         bool negated = false;
         Index size = this->m_hCoeffs.rows();
@@ -1664,6 +1673,7 @@ template<typename _MatrixType> class nColPivHouseholderQR
         } else 
             return Scalar(0);
     }
+#endif
 
     public:
 
@@ -1683,7 +1693,7 @@ template<typename _MatrixType> class nColPivHouseholderQR
         if(!this->isInjective())
             return -std::numeric_limits<Scalar>::infinity();
         // det > 0
-        else if(signDeterminant() > 0)
+        else if(this->signDeterminant() > 0)
             return this->m_qr.diagonal().cwiseAbs().array().log().sum();
         // det < 0
         else
