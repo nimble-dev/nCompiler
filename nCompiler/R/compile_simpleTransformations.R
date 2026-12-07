@@ -137,6 +137,28 @@ inSimpleTransformationsEnv(
 )
 
 inSimpleTransformationsEnv(
+  ## for(i in seq_along(x)) becomes for(i in 1L:length(x)), as in nimble.
+  ## This is equivalent only as a for-loop range (where 1:0 gives no iterations in C++),
+  ## so other uses are an error.
+  SeqAlong <-
+    function(code, symTab, auxEnv, info) {
+      caller <- code$caller
+      if (!(inherits(caller, "exprClass") && isTRUE(caller$name == "for") &&
+        isTRUE(code$callerArgID == 2))) {
+        stop(exprClassProcessingErrorMsg(
+          code,
+          "seq_along is supported only as a for-loop range, as in for(i in seq_along(x))."
+        ), call. = FALSE)
+      }
+      newExpr <- nParse(quote(1L:length(X)))
+      setArg(newExpr$args[[2]], 1, code$args[[1]])
+      setArg(caller, 2, newExpr)
+      compile_normalizeCalls(newExpr, symTab, auxEnv)
+      invisible(NULL)
+    }
+)
+
+inSimpleTransformationsEnv(
   Literal <-
     function(code, symTab, auxEnv, info) {
       if (!is.null(code$aux$compileArgs$text)) {
