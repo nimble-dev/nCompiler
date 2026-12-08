@@ -15,10 +15,46 @@ compilerStage_initializeCode <-
   function(NFcompiler,
            debug = FALSE) {
     if (debug) browser()
+    NFcompiler$newRcode <- addMissingReturnTrap(NFcompiler$newRcode, NFcompiler)
     NFcompiler$code <- nParse(NFcompiler$newRcode)
     ## Useful for debugging: writeCode(nDeparse(NFcompiler$code))
     invisible(NULL)
   }
+
+## In C++, reaching the end of a non-void function without a return statement is
+## undefined behavior (and can crash), so for a function with a non-void return type:
+## - It is an error if the code has no return() at all, unless it uses cppLiteral
+##   or its synonym nCpp (which may contain a C++ return).
+## - If the last line is not a return(), an nStop() is appended, so that reaching the
+##   end gives a run-time error. When every path does return, it is never reached.
+## code is the R code of the body, which is always a `{` call (see NF_InternalsClass).
+addMissingReturnTrap <- function(code, NFcompiler) {
+  returnSym <- NFcompiler$returnSymbol
+  if (is.null(returnSym) || inherits(returnSym, "symbolVoid")) {
+    return(code)
+  }
+  ## An abstract method has no body in C++.
+  if (isTRUE(NFcompiler$compileInfo$abstract)) {
+    return(code)
+  }
+  codeNames <- all.names(code)
+  if (!any(c("return", "cppLiteral", "nCpp") %in% codeNames)) {
+    stop(
+      "Function '", NFcompiler$name, "' has a non-void return type but no return() statement.",
+      call. = FALSE
+    )
+  }
+  numLines <- length(code)
+  lastLine <- if (numLines > 1) code[[numLines]] else NULL
+  if (is.call(lastLine) && identical(lastLine[[1]], as.name("return"))) {
+    return(code)
+  }
+  code[[numLines + 1]] <- call(
+    "nStop",
+    paste0("Function '", NFcompiler$name, "' reached its end without a return() statement.")
+  )
+  code
+}
 
 nimDebug <- function(f) debug(f)
 nimUndebug <- function(f) if (isdebugged(f)) undebug(f)

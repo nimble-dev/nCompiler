@@ -632,6 +632,9 @@ assignOperatorDef(
     labelAbstractTypes = list(
       handler = "Return"
     ),
+    eigenImpl = list(
+      handler = "Return"
+    ),
     cppOutput = list(
       handler = "Return"
     )

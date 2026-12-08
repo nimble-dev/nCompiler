@@ -65,6 +65,10 @@ updateDefaults <- function(defaults, control) {
     ## blockRef parameter must be copied: a cast copy that is written back (different
     ## scalar type), or a temporary copy whose changes are lost (an expression).
     warn_arg_passing_copies = FALSE,
+    ## If TRUE, emit a message (via nMessage, level INFO) at code-generation time when
+    ## a returned value is cast to the declared return type (a different scalar type
+    ## or nDim), so that type mismatches can be seen.
+    message_on_return_type_cast = TRUE,
     digits = NULL
   )
 )
@@ -98,10 +102,15 @@ set_nOption <- function(x, value, listName = NULL) {
 #' that affects the way in which nCompiler operates
 #'
 #' @param x a character string holding an option name
+#' @param listName an optional character string with the name of a list in which to find \code{x}
 #' @export
 #' @return The value of the option.
-get_nOption <- function(x) {
-  .nOptions[[x]] # returns NULL is x is not in .nCompilerOptions
+get_nOption <- function(x, listName = NULL) {
+  if (is.null(listName)) {
+    .nOptions[[x]] # returns NULL is x is not in .nCompilerOptions
+  } else {
+    .nOptions[[listName]][[x]]
+  }
 }
 
 ## UsenOptions for access to multiple options

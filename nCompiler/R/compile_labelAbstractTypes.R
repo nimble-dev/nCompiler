@@ -2199,11 +2199,25 @@ inLabelAbstractTypesEnv(
           call. = FALSE
         )
       }
-      if (!exists("return", envir = auxEnv)) {
+      returnSym <- auxEnv$returnSymbol
+      isVoid <- is.null(returnSym) || inherits(returnSym, "symbolVoid")
+      if (length(code$args) == 0) {
+        if (!isVoid) {
+          stop(
+            exprClassProcessingErrorMsg(
+              code,
+              "return() has no value, but the nFunction's return type is not void."
+            ),
+            call. = FALSE
+          )
+        }
+        return(invisible(NULL))
+      }
+      if (isVoid) {
         stop(
           exprClassProcessingErrorMsg(
             code,
-            "There was no returnType declaration and the default is missing."
+            "return() has a value, but the nFunction's return type is void."
           ),
           call. = FALSE
         )
@@ -2237,8 +2251,14 @@ inLabelAbstractTypesEnv(
         }
       }
       if (inherits(auxEnv$returnSymbol, "symbolBasic")) {
-        # problem if number of dimensions differs
-        if (auxEnv$returnSymbol$nDim != code$type$nDim) {
+        # For double, integer and logical types, the returned value is cast to the return type
+        # during eigenization (see Return there): its elements are cast and its dimensions
+        # are matched by the flex rule (extents apart from 1s must match, checked at run time).
+        # This includes casts that lose information, e.g. double to integer (without warning).
+        basicTypes <- c("double", "integer", "logical")
+        canCast <- auxEnv$returnSymbol$type %in% basicTypes && code$type$type %in% basicTypes
+        # Otherwise, it is a problem if the number of dimensions differs.
+        if (!canCast && auxEnv$returnSymbol$nDim != code$type$nDim) {
           stop(
             exprClassProcessingErrorMsg(
               code,
@@ -2251,47 +2271,22 @@ inLabelAbstractTypesEnv(
             call. = FALSE
           )
         }
-        # To-do: Warn about element type mismatches and cast later.
-        type_mismatch <- FALSE
-        # if returnType is a scalar, do more checks
-        if (auxEnv$returnSymbol$nDim == 0) {
-          # if the return is a literal, check for a case like return(2) <integer> with return type "double"
-          if (code$args[[1]]$isLiteral) {
-            # Are there additional cases to warn on for literals other than returning an integer to a double?
-            # returning anything to a logical is ok
-            type_mismatch <- FALSE
-            if (auxEnv$returnSymbol$type == "integer" && code$type$type == "double") {
-              if (code$args[[1]]$name != round(code$args[[1]]$name)) {
-                stop(
-                  exprClassProcessingErrorMsg(
-                    code,
-                    paste0(
-                      "It looks like you are returning a non-integer literal in a function with integer return type.",
-                      sep = ""
-                    )
-                  ),
-                  call. = FALSE
+        # A non-integer literal returned as an integer certainly loses information,
+        # e.g. return(2.5) with return type integer, so it is an error.
+        if (auxEnv$returnSymbol$nDim == 0 && code$args[[1]]$isLiteral &&
+          auxEnv$returnSymbol$type == "integer" && code$type$type == "double") {
+          if (code$args[[1]]$name != round(code$args[[1]]$name)) {
+            stop(
+              exprClassProcessingErrorMsg(
+                code,
+                paste0(
+                  "It looks like you are returning a non-integer literal in a function with integer return type.",
+                  sep = ""
                 )
-              }
-            }
-          } else {
-            # if the return type is not a literal, check if the returnType has richer information (e.g. double > integer)
-            type_mismatch <- type_mismatch ||
-              !(identical(arithmeticOutputType(auxEnv$returnSymbol$type, code$type$type), auxEnv$returnSymbol$type))
+              ),
+              call. = FALSE
+            )
           }
-        }
-        if (type_mismatch) {
-          stop(
-            exprClassProcessingErrorMsg(
-              code,
-              paste0(
-                "Scalar type (", code$type$type, ") for return() does not perfectly match ",
-                "the nFunction's return type (", auxEnv$returnSymbol$type, ").",
-                sep = ""
-              )
-            ),
-            call. = FALSE
-          )
         }
       }
 
