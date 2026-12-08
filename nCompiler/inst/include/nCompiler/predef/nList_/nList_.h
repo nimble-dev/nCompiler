@@ -41,7 +41,12 @@ public:
   std::shared_ptr<genericInterfaceBaseC> get_interface_ptr_at(int i) override {
     if constexpr(is_shared_ptr<Element>::value) {
       if constexpr(std::is_base_of_v<genericInterfaceBaseC, typename Element::element_type>) {
-        return std::dynamic_pointer_cast<genericInterfaceBaseC>(contents_.at(i));
+        // i is 0-based. The error message gives it 1-based, as users count.
+        if(i < 0 || static_cast<size_t>(i) >= contents_.size()) {
+          Rcpp::stop("nList element %d was requested, but the nList has length %d.",
+                     i + 1, static_cast<int>(contents_.size()));
+        }
+        return std::dynamic_pointer_cast<genericInterfaceBaseC>(contents_[i]);
       } else {
         Rcpp::stop("nList_::get_interface_ptr: Element's pointee type does not derive from genericInterfaceBaseC.");
         return nullptr;
@@ -54,7 +59,12 @@ public:
   std::unique_ptr<ETaccessorBase> access_at(int i) override {
     if constexpr(std::is_same_v<type_category_t<Element>, eigenTensor> ||
                  std::is_same_v<type_category_t<Element>, trueScalar>) {
-      return ETaccessPtr(contents_.at(i));
+      // i is 0-based. The error message gives it 1-based, as users count.
+      if(i < 0 || static_cast<size_t>(i) >= contents_.size()) {
+        Rcpp::stop("nList element %d was requested, but the nList has length %d.",
+                   i + 1, static_cast<int>(contents_.size()));
+      }
+      return ETaccessPtr(contents_[i]);
     } else {
       Rcpp::stop("nList_::access: Element type is not an Eigen::Tensor or scalar type and has no ETaccessor.");
       return nullptr;
