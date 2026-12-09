@@ -339,12 +339,12 @@ nf_extractReturnType <- function(code) {
   )
 }
 
-# Set arguments (formals) for an R function that calls a compiled 
+# Set arguments (formals) for an R function that calls a compiled
 # nFunction or method. (We call this R function an interface.)
 #
 # These are taken from the original nFunction definition,
 # except that ref, blockRef, and nClass arguments get no default.
-# 
+#
 # For ref and blockRef, there would be no object to reference.
 #
 # For nClass, the default would be an uncompiled object.

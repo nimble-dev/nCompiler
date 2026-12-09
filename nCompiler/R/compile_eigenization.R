@@ -611,6 +611,52 @@ inEigenizeEnv(
   }
 )
 
+## Implement return type casting for basic types.
+## If the return type is e.g. a double vector and we return an integer vector,
+## we scalar-cast the elements to double.
+## If the nDim is different, we use the flex rules: drop or add singleton
+## dimensions if possible, e.g. to make a vector a matrix or a drop a matrix
+## dimension to be a vector. If not possible, this results now in a run-time error.
+## The machinery for this is part of the `nAs` system (e.g. `as(x, doubleVector())`).
+## This uses copy mode, since argument return is always by copy.
+## This handler runs after the returned value has been eigenized.
+inEigenizeEnv(
+  Return <- function(code, symTab, auxEnv, workEnv, handlingInfo) {
+    if (length(code$args) == 0) {
+      return(invisible(NULL))
+    }
+    returnSym <- auxEnv$returnSymbol
+    if (!inherits(code$args[[1]], "exprClass") || !inherits(returnSym, "symbolBasic")) {
+      return(invisible(NULL))
+    }
+    mode <- argPassingMode(code$args[[1]], returnSym)
+    if (is.null(mode)) {
+      return(invisible(NULL))
+    }
+    # Record these before the nAs layer becomes args[[1]].
+    argType <- code$args[[1]]$type
+    # Rexpr holds the original R code, when it was recorded, which is clearer for users
+    # than the eigenized code.
+    argText <- if (!is.null(code$args[[1]]$Rexpr)) {
+      deparse1(code$args[[1]]$Rexpr)
+    } else {
+      nDeparse(code$args[[1]])
+    }
+    asExpr <- insertExprClassLayer(code, 1, "nAs")
+    asExpr$type <- symbolBasic$new(name = "", type = returnSym$type, nDim = returnSym$nDim)
+    asExpr$aux$asMode <- mode
+    if (isTRUE(get_nOption("message_on_return_type_cast"))) {
+      nMessage(
+        "In return(", argText, "), the returned value (", argType$type,
+        ", nDim = ", argType$nDim, ") will be cast to the return type (",
+        returnSym$type, ", nDim = ", returnSym$nDim, ").",
+        level = INFO
+      )
+    }
+    invisible(NULL)
+  }
+)
+
 ## A call to an nFunction or nClass method.
 ## Each argument that can't be passed as-is to its parameter (see argPassingMode)
 ## gets an nAs layer with the parameter's type, generating as_nC<type, AsMode::mode>(arg)().
