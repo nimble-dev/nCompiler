@@ -1978,6 +1978,38 @@ assignOperatorDef(
   list()
 )
 
+assignOperatorDef(
+  "Rbrowser",
+  list(
+    help = "Rbrowser() inserts a call to R's browser() function for debugging purposes. This works even from compiled code.",
+    matchDef = function(view, update) {},
+    compileArgs = c("view", "update"),
+    cppOutput = list(
+      handler = "Rbrowser"
+    )
+  )
+)
+
+assignOperatorDef(
+  "check_recover",
+  list(
+    labelAbstractTypes = list(
+      handler = "boolOutput"
+    )
+  )
+)
+
+# Putting this here for now, but really part of nimble2.
+assignOperatorDef(
+  "getNimbleOption",
+  list(
+    matchDef = function(name) {},
+    labelAbstractTypes = list(
+      handler = "boolOutput"
+    )
+  )
+)
+
 ## assignOperatorDef(
 ##   c('list'),
 ##   list(
