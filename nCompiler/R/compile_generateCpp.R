@@ -948,10 +948,10 @@ inGenCppEnv(
     if (length(update)) {
       update_variadic_args <- paste0(update, collapse = ", ")
     }
-
     paste0(
       "Rbrowser(", inline_vector_view, ", ",
-      inline_vector_update, ",",
+      inline_vector_update,
+      if (inline_vector_view != "{}" || inline_vector_update != "{}") "," else "", # Avoid extra comma if no vars specified.
       view_variadic_args,
       variadic_sep,
       update_variadic_args,

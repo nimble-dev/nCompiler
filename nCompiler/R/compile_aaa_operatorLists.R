@@ -1999,8 +1999,9 @@ assignOperatorDef(
   )
 )
 
+# Putting this here for now, but really part of nimble2.
 assignOperatorDef(
-  "get_nOption",
+  "getNimbleOption",
   list(
     matchDef = function(name) {},
     labelAbstractTypes = list(

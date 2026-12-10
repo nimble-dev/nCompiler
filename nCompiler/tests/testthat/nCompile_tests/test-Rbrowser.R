@@ -129,10 +129,9 @@ testthat("Simple Rbrowser call works", {
     },
     argTypes = list(y = "numericScalar")
   )
-  foo()
+  foo(7)
   cfoo <- nCompile(foo)
-  cfoo()
-  # 2026-12-10: both fail with `argument "y" is missing, with no default`.
+  cfoo(7)
 
   # Check that we can mix view and update variables
   foo <- nFunction(
@@ -158,7 +157,7 @@ testthat("Simple Rbrowser call works", {
       Rbrowser(view = c("x"))
     }
   )
-  foo() # 2026-12-10: fails with `argument "z" is missing, with no default`.
+  foo(1:3)
   cfoo <- nCompile(foo)
   cfoo(1:24)
 

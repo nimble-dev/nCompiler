@@ -49,9 +49,9 @@ inline void Rprogress_update() {
 }
 
 // TODO: should this be `inline`?
-bool get_nOption(const string &name) {
-  static Rcpp::Function Rget_nOption = Rcpp::Environment::namespace_env("nCompiler")["get_nOption"];
-  bool result = Rcpp::as<bool>(Rget_nOption(name));
+bool getNimbleOption(const string &name) {
+  static Rcpp::Function RgetNimbleOption = Rcpp::Environment::namespace_env("nimble2")["getNimbleOption"];
+  bool result = Rcpp::as<bool>(RgetNimbleOption(name));
   return result;
 }
   
