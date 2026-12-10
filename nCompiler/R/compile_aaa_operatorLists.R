@@ -1992,9 +1992,22 @@ assignOperatorDef(
 
 assignOperatorDef(
   "check_recover",
-  list()
+  list(
+    labelAbstractTypes = list(
+      handler = "boolOutput"
+    )
+  )
 )
 
+assignOperatorDef(
+  "get_nOption",
+  list(
+    matchDef = function(name) {},
+    labelAbstractTypes = list(
+      handler = "boolOutput"
+    )
+  )
+)
 
 ## assignOperatorDef(
 ##   c('list'),
