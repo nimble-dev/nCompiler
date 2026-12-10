@@ -10,6 +10,18 @@ q("no")
 
 testthat("Simple Rbrowser call works", {
   # Check that we get into a browser
+  # without any variables specified (formerly this gave a compilation error).
+  foo <- nFunction(
+    fun = function() {
+      x <- 1:5
+      Rbrowser()
+    }
+  )
+  foo()
+  cfoo <- nCompile(foo)
+  cfoo()
+
+  # Check that we get into a browser
   # with view list containing x
   foo <- nFunction(
     fun = function() {
