@@ -1978,6 +1978,24 @@ assignOperatorDef(
   list()
 )
 
+assignOperatorDef(
+  "Rbrowser",
+  list(
+    help = "Rbrowser() inserts a call to R's browser() function for debugging purposes. This works even from compiled code.",
+    matchDef = function(view, update) {},
+    compileArgs = c("view", "update"),
+    cppOutput = list(
+      handler = "Rbrowser"
+    )
+  )
+)
+
+assignOperatorDef(
+  "check_recover",
+  list()
+)
+
+
 ## assignOperatorDef(
 ##   c('list'),
 ##   list(
