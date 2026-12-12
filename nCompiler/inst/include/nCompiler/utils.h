@@ -48,6 +48,8 @@ inline void Rprogress_update() {
   progress_update();
 }
 
+static inline bool isTRUE(bool x) {return(x);}
+
 inline double nc_mod(double a, double b) {return(fmod(a, b));}
 
 inline double nc_cube(double a) {return a*a*a;}
