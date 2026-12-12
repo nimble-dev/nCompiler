@@ -1318,6 +1318,31 @@ namespace nCompiler {
       else return(Rf_dgamma(xinv, shape, 1./scale, give_log) * xinv * xinv);
     }
 
+    
+    R_WRAPPER(pbeta, Rf_pbeta)
+    R_WRAPPER(pbinom, Rf_pbinom)
+    R_WRAPPER(plnorm, Rf_plnorm)
+    R_WRAPPER(pnbinom, Rf_pnbinom)
+    R_WRAPPER(pnorm, Rf_pnorm5)
+    R_WRAPPER(plogis, Rf_plogis)
+    R_WRAPPER(pt, Rf_pt)
+    R_WRAPPER(punif, Rf_punif)
+    R_WRAPPER(pweibull, Rf_pweibull)
+    R_WRAPPER(ppois, Rf_ppois)
+    R_WRAPPER(pchisq, Rf_pchisq)
+
+    R_WRAPPER(qbeta, Rf_qbeta)
+    R_WRAPPER(qbinom, Rf_qbinom)
+    R_WRAPPER(qlnorm, Rf_qlnorm)
+    R_WRAPPER(qnbinom, Rf_qnbinom)
+    R_WRAPPER(qnorm, Rf_qnorm5)
+    R_WRAPPER(qlogis, Rf_qlogis)
+    R_WRAPPER(qt, Rf_qt)
+    R_WRAPPER(qunif, Rf_qunif)
+    R_WRAPPER(qweibull, Rf_qweibull)
+    R_WRAPPER(qpois, Rf_qpois)
+    R_WRAPPER(qchisq, Rf_qchisq)
+
     // R's C pexp, qexp, pgamma, and qgamma use scale
     template<int dummy = 0>
     double pexp_nComp_rate(double q, double rate, int lower_tail, int log_p) {
@@ -1640,6 +1665,91 @@ namespace nCompiler {
     template<typename... XprTypes>
     distn_d3i<XprTypes...> dweibull(const XprTypes&... args) {
       return distn_d3i<XprTypes...>(scalarArgDist::dweibull, args...);
+    }
+
+    template<typename... XprTypes>
+    fn_d3<XprTypes...> besselK(const XprTypes&... args) {
+      return fn_d3<XprTypes...>(scalarArgDist::besselK, args...);
+    }
+
+    template<typename... XprTypes>
+    distn_d3ii<XprTypes...> plnorm(const XprTypes&... args) {
+      return distn_d3ii<XprTypes...>(scalarArgDist::plnorm, args...);
+    }
+
+    template<typename... XprTypes>
+    distn_d3ii<XprTypes...> pnbinom(const XprTypes&... args) {
+      return distn_d3ii<XprTypes...>(scalarArgDist::pnbinom, args...);
+    }
+
+    template<typename... XprTypes>
+    distn_d3ii<XprTypes...> pnorm(const XprTypes&... args) {
+      return distn_d3ii<XprTypes...>(scalarArgDist::pnorm, args...);
+    }
+
+    template<typename... XprTypes>
+    distn_d3ii<XprTypes...> plogis(const XprTypes&... args) {
+      return distn_d3ii<XprTypes...>(scalarArgDist::plogis, args...);
+    }
+
+    template<typename... XprTypes>
+    distn_d2i<XprTypes...> pt(const XprTypes&... args) {
+      return distn_d2ii<XprTypes...>(scalarArgDist::pt, args...);
+    }
+
+    // template<typename... XprTypes>
+    // distn_d4ii<XprTypes...> pt_nonstandard(const XprTypes&... args) {
+    //   return distn_d4i<XprTypes...>(nimble_dt_nonstandard, args...);
+    // }
+
+    template<typename... XprTypes>
+    distn_d3ii<XprTypes...> punif(const XprTypes&... args) {
+      return distn_d3ii<XprTypes...>(scalarArgDist::punif, args...);
+    }
+
+    template<typename... XprTypes>
+    distn_d3ii<XprTypes...> pweibull(const XprTypes&... args) {
+      return distn_d3ii<XprTypes...>(scalarArgDist::pweibull, args...);
+    }
+    
+    template<typename... XprTypes>
+    distn_d3ii<XprTypes...> qlnorm(const XprTypes&... args) {
+      return distn_d3ii<XprTypes...>(scalarArgDist::qlnorm, args...);
+    }
+
+    template<typename... XprTypes>
+    distn_d3ii<XprTypes...> qnbinom(const XprTypes&... args) {
+      return distn_d3ii<XprTypes...>(scalarArgDist::qnbinom, args...);
+    }
+
+    template<typename... XprTypes>
+    distn_d3ii<XprTypes...> qnorm(const XprTypes&... args) {
+      return distn_d3ii<XprTypes...>(scalarArgDist::qnorm, args...);
+    }
+
+    template<typename... XprTypes>
+    distn_d3ii<XprTypes...> qlogis(const XprTypes&... args) {
+      return distn_d3ii<XprTypes...>(scalarArgDist::qlogis, args...);
+    }
+
+    template<typename... XprTypes>
+    distn_d2i<XprTypes...> qt(const XprTypes&... args) {
+      return distn_d2ii<XprTypes...>(scalarArgDist::qt, args...);
+    }
+
+    // template<typename... XprTypes>
+    // distn_d4ii<XprTypes...> qt_nonstandard(const XprTypes&... args) {
+    //   return distn_d4i<XprTypes...>(nimble_dt_nonstandard, args...);
+    // }
+
+    template<typename... XprTypes>
+    distn_d3ii<XprTypes...> qunif(const XprTypes&... args) {
+      return distn_d3ii<XprTypes...>(scalarArgDist::qunif, args...);
+    }
+
+    template<typename... XprTypes>
+    distn_d3ii<XprTypes...> qweibull(const XprTypes&... args) {
+      return distn_d3ii<XprTypes...>(scalarArgDist::qweibull, args...);
     }
 
     template<typename... XprTypes>
