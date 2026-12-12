@@ -922,3 +922,40 @@ inGenCppEnv(
     "Rprogress_update()"
   }
 )
+
+inGenCppEnv(
+  Rbrowser <- function(code, symTab) {
+    view <- code$aux$compileArgs$view
+    view <- eval(view)
+    update <- code$aux$compileArgs$update
+    update <- eval(update)
+    inline_vector_view <- if (length(view)) {
+      paste0("{", paste0("\"", view, "\"", collapse = ", "), "}")
+    } else {
+      "{}"
+    }
+    inline_vector_update <- if (length(update)) {
+      paste0("{", paste0("\"", update, "\"", collapse = ", "), "}")
+    } else {
+      "{}"
+    }
+    view_variadic_args <- character()
+    if (length(view)) {
+      view_variadic_args <- paste0(view, collapse = ", ")
+    }
+    variadic_sep <- if (length(update) && length(view)) ", " else character()
+    update_variadic_args <- character()
+    if (length(update)) {
+      update_variadic_args <- paste0(update, collapse = ", ")
+    }
+    paste0(
+      "Rbrowser(", inline_vector_view, ", ",
+      inline_vector_update,
+      if (inline_vector_view != "{}" || inline_vector_update != "{}") "," else "", # Avoid extra comma if no vars specified.
+      view_variadic_args,
+      variadic_sep,
+      update_variadic_args,
+      ")"
+    )
+  }
+)

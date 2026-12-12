@@ -895,3 +895,49 @@ any_na <- function(x) any(is.na(x))
 any_nan <- function(x) any(is.nan(x))
 
 checkInterrupt <- function() {}
+
+#' @export
+Rbrowser <- function(view = character(), update = character()) {
+  # the view will be a vector of names
+  .VIEW_NAMES <- view
+  .UPDATE_NAMES <- update
+  rm(view)
+  rm(update)
+  for (.NAME in .VIEW_NAMES) assign(.NAME, get(.NAME, envir = parent.frame()))
+  for (.NAME in .UPDATE_NAMES) assign(.NAME, get(.NAME, envir = parent.frame()))
+  if (length(.VIEW_NAMES)) {
+    message("Variable(s) ", paste(.VIEW_NAMES, collapse = ", "), " can be inspected.")
+  }
+  if (length(.UPDATE_NAMES)) {
+    message("Variable(s) ", paste(.UPDATE_NAMES, collapse = ", "), " can be modified.")
+  }
+
+  browser(skipCalls = 1L)
+  for (.NAME in .UPDATE_NAMES) assign(.NAME, get(.NAME), envir = parent.frame())
+  invisible(NULL)
+}
+
+
+#' @export
+check_recover <- function() {
+  !is.null(options()$error)
+}
+
+#' Call a browser even from compiled code
+#'
+#' @export
+Rbrowser_fromC <- function(.VIEW_LIST = list(), .UPDATE_LIST = list()) {
+  for (.NAME in names(.VIEW_LIST)) assign(.NAME, .VIEW_LIST[[.NAME]])
+  for (.NAME in names(.UPDATE_LIST)) assign(.NAME, .UPDATE_LIST[[.NAME]])
+  if (length(.VIEW_LIST)) {
+    message("Variable(s) ", paste(names(.VIEW_LIST), collapse = ", "), " can be inspected.")
+  }
+  if (length(.UPDATE_LIST)) {
+    message("Variable(s) ", paste(names(.UPDATE_LIST), collapse = ", "), " can be modified.")
+  }
+
+  browser(skipCalls = 1L)
+  # Copy updated values back to update list
+  for (.NAME in names(.UPDATE_LIST)) if (exists(.NAME, inherits = FALSE)) .UPDATE_LIST[[.NAME]] <- get(.NAME)
+  .UPDATE_LIST
+}

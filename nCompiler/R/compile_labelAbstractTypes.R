@@ -2813,6 +2813,16 @@ inLabelAbstractTypesEnv(
   }
 )
 
+# TODO: is there a simpler way to do this without an explicit LAT handler?
+inLabelAbstractTypesEnv(
+  boolOutput <- function(code, symTab, auxEnv, handlingInfo) {
+    # recurse arguments
+    inserts <- recurse_labelAbstractTypes(code, symTab, auxEnv, handlingInfo)
+    code$type <- symbolBasic$new(nDim = 0, type = "logical")
+    invisible(inserts)
+  }
+)
+
 # Integer values of the `logger` levels re-exported by nCompiler (see all_utils.R).
 logger_levels <- function() {
   levelNames <- c("OFF", "FATAL", "ERROR", "WARN", "SUCCESS", "INFO", "DEBUG", "TRACE")

@@ -69,6 +69,8 @@ using namespace Rcpp;
 #include <math.h>
 #include <iostream>
 
+#include <nCompiler/utils/utils_post_Rcpp.h>
+
 #include "omnibus_fxns.h" // What everything should see or need.
 
 #ifdef NCOMPILER_USES_CEREAL

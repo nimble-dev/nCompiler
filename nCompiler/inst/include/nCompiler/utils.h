@@ -48,6 +48,14 @@ inline void Rprogress_update() {
   progress_update();
 }
 
+// TODO: should this be `inline`?
+bool getNimbleOption(const string &name) {
+  static Rcpp::Function RgetNimbleOption = Rcpp::Environment::namespace_env("nimble2")["getNimbleOption"];
+  bool result = Rcpp::as<bool>(RgetNimbleOption(name));
+  return result;
+}
+  
+
 inline double nc_mod(double a, double b) {return(fmod(a, b));}
 
 inline double nc_cube(double a) {return a*a*a;}
