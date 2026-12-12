@@ -1668,11 +1668,6 @@ namespace nCompiler {
     }
 
     template<typename... XprTypes>
-    fn_d3<XprTypes...> besselK(const XprTypes&... args) {
-      return fn_d3<XprTypes...>(scalarArgDist::besselK, args...);
-    }
-
-    template<typename... XprTypes>
     distn_d3ii<XprTypes...> plnorm(const XprTypes&... args) {
       return distn_d3ii<XprTypes...>(scalarArgDist::plnorm, args...);
     }
