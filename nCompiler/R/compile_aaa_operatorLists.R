@@ -1292,7 +1292,9 @@ assignOperatorDef(
   c(
     "pexp_nComp_rate", "pexp_nComp_scale", "qexp_nComp_rate", "qexp_nComp_scale", # "rate" and "scale" names are created by simpleTransformations -> RateScaleDist.
     "pgamma_rate", "pgamma_scale", "qgamma_rate", "qgamma_scale",
-    "pinvgamma_rate", "pinvgamma_scale", "qinvgamma_rate", "qinvgamma_scale"
+    "pinvgamma_rate", "pinvgamma_scale", "qinvgamma_rate", "qinvgamma_scale",
+    "pbeta", "pbinom", "plnorm", "pnbinom", "pnorm", "pt", "pt_nonstandard", "punif", "pweibull", "plogis", "ppois", "pchisq",
+    "qbeta", "qbinom", "qlnorm", "qnbinom", "qnorm", "qt", "qt_nonstandard", "qunif", "qweibull", "qlogis", "qpois", "qchisq"
   ),
   list(
     labelAbstractTypes = list(
