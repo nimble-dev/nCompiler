@@ -56,4 +56,11 @@ inline double nc_square(double a) {return a*a;}
 inline double cwiseMin(double a, double b) {return (a <= b ? a : b);}
 inline double cwiseMax(double a, double b) {return (a >= b ? a : b);}
 
+inline double nCompiler_NaN() {
+  return std::numeric_limits<double>::has_quiet_NaN
+    ? std::numeric_limits<double>::quiet_NaN()
+    : (0./0.);
+}
+
+
 #endif

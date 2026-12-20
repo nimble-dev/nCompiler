@@ -136,3 +136,43 @@ test_that("any_na and any_nan work", {
   x <- c(TRUE, NA)
   expect_error(expect_identical(cnf(x), TRUE)) # BUG; see PR 236.
 })
+
+test_that("NA/NaN literals work in DSL code", {
+  nfr <- nFunction(
+    fun = function(result = "numericVector") {
+      result[1] <- NA # not numeric when processed by nCompiler
+      result[2] <- NaN
+      result[3] <- NA_real_
+      return(result)
+    }, returnType = "numericVector"
+  )
+
+  nfi <- nFunction(
+    fun = function(result = "integerVector") {
+      result[1] <- NA # not numeric when processed by nCompiler
+      result[2] <- NaN
+      result[3] <- NA_real_
+      return(result)
+    }, returnType = "integerVector"
+  )
+
+  nfl <- nFunction(
+    fun = function(result = "logicalVector") {
+      result[1] <- NA # not numeric when processed by nCompiler
+      result[2] <- NaN
+      result[3] <- NA_real_
+      return(result)
+    }, returnType = "logicalVector"
+  )
+
+  objs <- nCompile(nfr, nfi, nfl)
+
+  x <- rep(4, 4)
+  expect_identical(objs$nfr(x), c(NA_real_, NaN, NA_real_, 4.0))
+
+  x <- 1:4
+  expect_identical(objs$nfi(x), c(NA_integer_, 0L, NA_integer_, 4L)) # No NaN in int type.
+
+  x <- rep(FALSE, 4)
+  expect_identical(objs$nfl(x), c(TRUE, TRUE, TRUE, FALSE)) # As in nimble, we don't handle NA or NaN for logical.
+})
