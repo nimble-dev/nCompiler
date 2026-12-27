@@ -17,6 +17,8 @@
 // Also it may be that creating local arguments is important
 // so we have lvalues.  In C++11 std::forward<> might be the thing to do.
 
+/* Handles up through six run-time arguments by hard-coding.
+   
 template<class P, typename T>
   struct expand_call_method_narg {
   public:
@@ -79,5 +81,39 @@ template<class P, typename T>
     }
 
   };
+*/
+
+// Generic approach provided by Claude.
+
+#include <utility>  // std::index_sequence, std::index_sequence_for
+
+// Usage (unchanged from the fixed-arity version):
+//   expand_call_method_narg<P, T>::template call<ptrtype, A1, ..., An>(obj, ptr, Sargs)
+// Any number of arguments n >= 0 is supported.
+
+template<class P, typename T>
+struct expand_call_method_narg {
+ public:
+  template<typename ptrtype, typename... Args>
+  static P call(T *obj, ptrtype ptr, SEXP Sargs) {
+    // index_sequence_for<Args...> is the compile-time list 0, 1, ..., n-1.
+    return call_impl<ptrtype, Args...>(obj, ptr, Sargs,
+                                       std::index_sequence_for<Args...>{});
+  }
+  
+ private:
+  // Args... is given explicitly by call(); I... is deduced from the
+  // index_sequence argument. The expansion pairs each Args with its index I,
+  // producing exactly what the hand-written versions did:
+  //   input_parameter<A1>::type(VECTOR_ELT(Sargs, 0)), ...,
+  //   input_parameter<An>::type(VECTOR_ELT(Sargs, n-1))
+  template<typename ptrtype, typename... Args, std::size_t... I>
+  static P call_impl(T *obj, ptrtype ptr, SEXP Sargs [[maybe_unused]],
+                     std::index_sequence<I...>) {
+    return (obj->*ptr)(
+      typename Rcpp::traits::input_parameter<Args>::type(VECTOR_ELT(Sargs, I))...
+      );
+  }
+};
 
 #endif

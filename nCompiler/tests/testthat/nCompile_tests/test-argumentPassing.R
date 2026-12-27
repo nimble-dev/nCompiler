@@ -1435,3 +1435,20 @@ test_that("unsupported argument passing cases give compile-time errors", {
 ##   Cobj <- Cnc1$new()
 ##   expect_equal(Cobj$Cfoo(10, 1:3), 10+(1:3))
 ## })
+
+# Formerly only at most 6 args allowed.
+test_that("large number of args supported", {
+  nf <- nFunction(
+    fun = function(x1 = "numericScalar",
+                   x2 = "numericScalar",
+                   x3 = "numericScalar",
+                   x4 = "numericScalar",
+                   x5 = "numericScalar",
+                   x6 = "numericScalar",
+                   x7 = "numericScalar",
+                   x8 = "numericScalar",
+                   x9 = "numericScalar",
+                   x10 = "numericScalar") {}
+  )
+  expect_success(cnf <- nCompile(nf))
+})
