@@ -892,6 +892,14 @@ inLabelAbstractTypesEnv(
 #   }
 # )
 
+inLabelAbstractTypesEnv(
+  BasicUnary <- function(code, symTab, auxEnv, handlingInfo) {
+    inserts <- recurse_labelAbstractTypes(code, symTab, auxEnv, handlingInfo)
+    code$type <- symbolBasic$new(type = setReturnType(handlingInfo), nDim = 0)
+    invisible(inserts)
+  }
+)
+
 
 inLabelAbstractTypesEnv(
   nC <- function(code, symTab, auxEnv, handlingInfo) {

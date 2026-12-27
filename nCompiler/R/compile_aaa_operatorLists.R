@@ -1723,6 +1723,16 @@ assignOperatorDef(
 )
 
 assignOperatorDef(
+  c("isTRUE"),
+  list(
+    labelAbstractTypes = list(
+      handler = "BasicUnary",
+      returnTypeCode = returnTypeCodes$logical
+    )
+  )
+)
+
+assignOperatorDef(
   "Cholesky",
   list(
     matchDef = function(A) {},
