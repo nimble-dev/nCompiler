@@ -35,10 +35,13 @@ compile_generateCpp <- function(code,
 
   if (isTRUE(code$isLiteral)) {
     value <- code$name
+    if (is.na(value) && !is.nan(value)) { # Handle NA of any R type.
+      return("NA_REAL")
+    } # This will be cast to integer NA if used in int and to TRUE if used in logical.
     if (is.numeric(value)) {
       return(
         if (is.nan(value)) {
-          "(nCompiler_NaN())"
+          "(nCompiler_NaN())" # This will be cast to a 0 if used in int and TRUE if used in logical.
         } else if (is.infinite(value)) {
           paste0(
             "(", sign(value),
